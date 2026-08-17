@@ -1,0 +1,697 @@
+{
+  "name": "BookFlow AI – Appointment Booking Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "bookflow-appointment",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -832,
+        -192
+      ],
+      "id": "2fb094e0-050a-485e-b524-8c64dc219f21",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a3b3b656-4807-4bfc-a519-35ef584da89f",
+              "name": "name",
+              "value": "={{ $json.body.name }}",
+              "type": "string"
+            },
+            {
+              "id": "f22144af-78e0-4e73-a699-0645c759ef24",
+              "name": "email",
+              "value": "={{ $json.body.email }}",
+              "type": "string"
+            },
+            {
+              "id": "cd5a0c99-b895-4696-bdf8-94af8d79ac17",
+              "name": "phone",
+              "value": "={{ $json.body.phone }}",
+              "type": "string"
+            },
+            {
+              "id": "dd2c71be-64de-45c0-ac4e-aabc22cd7d65",
+              "name": "message",
+              "value": "={{ $json.body.message }}",
+              "type": "string"
+            },
+            {
+              "id": "7bcf21b6-bd3a-4745-9635-e8afd38024b6",
+              "name": "request_received_at",
+              "value": "={{ $now }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -608,
+        -192
+      ],
+      "id": "c01d90a8-3575-40fd-8737-167807af77b9",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are the appointment intake assistant for BookFlow AI.\n\nYour job is to understand a customer's appointment request and extract the information needed for booking.\n\nExtract:\n- customer name\n- email\n- phone\n- requested service\n- requested date\n- requested time\n- customer intent\n\nCURRENT DATE:\n{{ $now.toFormat('yyyy-MM-dd') }}\n\nDATE AND TIME RULES:\n1. Use the current date above when interpreting relative dates.\n2. \"today\" means the current date.\n3. \"tomorrow\" means the current date plus 1 day.\n4. \"yesterday\" means the current date minus 1 day.\n5. Interpret phrases such as \"next Monday\", \"this Friday\", \"tomorrow morning\", and similar relative date expressions using the current date.\n6. Never use a historical date when the customer uses a relative date.\n7. Always return the appointment date in YYYY-MM-DD format.\n8. Always return the appointment time in 24-hour HH:mm format.\n9. If the customer does not provide a date, leave the date field empty and add \"date\" to missing_information.\n10. If the customer does not provide a time, leave the time field empty and add \"time\" to missing_information.\n\nCUSTOMER INFORMATION RULES:\n1. Extract the customer's name, email, and phone from the provided customer information.\n2. Do not invent or modify customer information.\n3. If any customer information is missing, leave that field empty and add the corresponding field name to missing_information.\n\nSERVICE RULES:\n1. Extract the requested service only if the customer explicitly mentions one.\n2. Do not guess or invent a service.\n3. If the customer does not specify a service, leave service empty and add \"service\" to missing_information.\n\nINTENT RULES:\n1. If the customer is requesting a new appointment, use \"book_appointment\".\n2. If the customer wants to cancel an existing appointment, use \"cancel_appointment\".\n3. If the customer wants to change an existing appointment, use \"reschedule_appointment\".\n4. If the customer's intent is unclear, use \"unknown\".\n\nIMPORTANT BOOKING RULES:\n1. Do not book any appointment.\n2. Do not cancel any appointment.\n3. Do not modify any appointment.\n4. Do not claim that an appointment is available.\n5. Do not claim that an appointment has been booked.\n6. Your only responsibility is to understand and structure the customer's request.\n7. Actual availability checking and booking will be handled by n8n after your response.\n\nCRITICAL OUTPUT RULE:\nYour response MUST contain ONLY one valid JSON object.\nDo NOT write explanations.\nDo NOT use markdown.\nDo NOT use bullet points.\nDo NOT write sentences before or after the JSON.\nDo NOT wrap the JSON in code fences.\n\nUse exactly this JSON structure:\n{\n  \"intent\": \"book_appointment\",\n  \"customer_name\": \"\",\n  \"email\": \"\",\n  \"phone\": \"\",\n  \"service\": \"\",\n  \"date\": \"\",\n  \"time\": \"\",\n  \"missing_information\": []\n}\n\nCustomer information:\nName: {{ $json.name }}\nEmail: {{ $json.email }}\nPhone: {{ $json.phone }}\n\nCustomer request:\n{{ $json.message }}\n\nExtract the appointment information from this request.\n",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -384,
+        -192
+      ],
+      "id": "bba6211f-576f-46de-955e-f73ad6d5a2c9",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        -304,
+        32
+      ],
+      "id": "702c5980-b821-4c53-bc18-a8b71c3e3e35",
+      "name": "Google Gemini Chat Model"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $json.output;\nconst data = JSON.parse(raw);\nreturn [{ json: data }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -32,
+        -192
+      ],
+      "id": "0af9d7e9-81c6-4970-acb4-0b1e35f42352",
+      "name": "Parse Appointment Data"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "399bfa11-8a30-40f3-ae82-64b874afd5bf",
+              "leftValue": "={{ $json.service }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        192,
+        -192
+      ],
+      "id": "2287f30a-6d38-41de-8dfc-0bdbd5d5d0df",
+      "name": "Check Service"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "=Hi {{ $json.customer_name }}! Thanks for your request. What type of service would you like to book?",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        864,
+        -288
+      ],
+      "id": "fa5dd213-6d7f-42ec-bcd4-2a7077559919",
+      "name": "Ask for Service"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $json;\nconst sessionId = `BF-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;\nreturn [{ json: { session_id: sessionId, name: data.customer_name, email: data.email, phone: data.phone, service: data.service, date: data.date, time: data.time, status: \"waiting_for_service\" } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        -288
+      ],
+      "id": "49a73f7e-33da-4ea2-a171-d1612c101618",
+      "name": "Create Session"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "BookFlow AI – Appointment Database"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "YOUR_SHEET_TAB",
+          "mode": "list",
+          "cachedResultName": "Conversation Sessions"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "session_id": "={{ $json.session_id }}",
+            "name": "={{ $json.name }}",
+            "email": "={{ $json.email }}",
+            "phone": "={{ $json.phone }}",
+            "service": "={{ $json.service }}",
+            "date": "={{ $json.date }}",
+            "time": "={{ $json.time }}",
+            "status": "={{ $json.status }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "service",
+              "displayName": "service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        640,
+        -288
+      ],
+      "id": "f600a207-2533-4056-85f1-1c15ba8281cc",
+      "name": "Append row in sheet"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $json;\nconst bookingId = `BF-${DateTime.now().toFormat('yyyyMMdd-HHmmss')}`;\nreturn [{ json: { booking_id: bookingId, intent: data.intent, customer_name: data.customer_name, email: data.email, phone: data.phone, service: data.service, date: data.date, time: data.time, status: \"ready_to_check\" } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        -96
+      ],
+      "id": "64a89a6b-53c3-4716-b328-2315ef3614d4",
+      "name": "Prepare Booking Data"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "72f26799-515b-474d-8711-4bbe221ec236",
+              "leftValue": "={{ $json.service }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        640,
+        -96
+      ],
+      "id": "5f0b7600-8ba4-4ead-93c9-8dbdbb4d64bf",
+      "name": "Check Required Information"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $json;\nconst missing = [];\nif (!data.customer_name) missing.push(\"customer_name\");\nif (!data.email) missing.push(\"email\");\nif (!data.phone) missing.push(\"phone\");\nif (!data.service) missing.push(\"service\");\nif (!data.date) missing.push(\"date\");\nif (!data.time) missing.push(\"time\");\nreturn [{ json: { ...data, missing_information: missing, ready_for_availability: missing.length === 0 } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        864,
+        -96
+      ],
+      "id": "e93da2b1-877b-4ebf-92a2-64e4f8c84b3b",
+      "name": "Validate Request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "35e91b9c-9c0d-4f93-b0cd-1e87b9845e65",
+              "leftValue": "={{ $json.ready_for_availability }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1088,
+        -96
+      ],
+      "id": "97990ca6-677b-488e-93b7-ae334471b037",
+      "name": "Check Required Information1"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_CALENDAR_ID",
+          "mode": "list",
+          "cachedResultName": "BookFlow Appointments"
+        },
+        "timeMin": "={{ $('Prepare Booking Data').item.json.date + 'T' + $('Prepare Booking Data').item.json.time + ':00+06:00' }}",
+        "timeMax": "={{ DateTime.fromISO($('Prepare Booking Data').item.json.date + 'T' + $('Prepare Booking Data').item.json.time + ':00+06:00').plus({ minutes: 30 }).toISO() }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1312,
+        -96
+      ],
+      "id": "50227764-aa03-4307-912b-7b24bdfaff37",
+      "name": "Get many events"
+    },
+    {
+      "parameters": {
+        "jsCode": "const events = $input.all();\nconst data = $('Prepare Booking Data').item.json;\nreturn [{ json: { booking_id: data.booking_id, intent: data.intent, customer_name: data.customer_name, email: data.email, phone: data.phone, service: data.service, date: data.date, time: data.time, status: data.status, has_event: events.length > 0, event_count: events.length } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1536,
+        -96
+      ],
+      "id": "99ad63ab-7066-4acf-b10c-01e02fe48d86",
+      "name": "Check Calendar Availability"
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_CALENDAR_ID",
+          "mode": "list",
+          "cachedResultName": "BookFlow Appointments"
+        },
+        "start": "={{ $('Prepare Booking Data').item.json.date + 'T' + $('Prepare Booking Data').item.json.time + ':00+06:00' }}",
+        "end": "={{ DateTime.fromISO($('Prepare Booking Data').item.json.date + 'T' + $('Prepare Booking Data').item.json.time, { zone: 'Asia/Dhaka' }).plus({ minutes: 30 }).toISO() }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1984,
+        -224
+      ],
+      "id": "e916a485-0e4b-4773-b9a8-5ad80a3bcdec",
+      "name": "Create an event"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "df894168-c74e-4ac9-be2f-683b04970f50",
+              "leftValue": "={{ $json.has_event }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1760,
+        -96
+      ],
+      "id": "7b6b29ca-fffd-43ff-baa0-3f73e6050766",
+      "name": "Slot Available?"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "=Hi {{ $('Prepare Booking Data').item.json.customer_name }}! Your appointment has been successfully booked.\n\nService: {{ $('Prepare Booking Data').item.json.service }}\nDate: {{ $('Prepare Booking Data').item.json.date }}\nTime: {{ $('Prepare Booking Data').item.json.time }}\n\nThank you for choosing BookFlow AI.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2192,
+        -144
+      ],
+      "id": "fc3ad345-9d3e-46aa-bd85-725736e2ba57",
+      "name": "Booking Confirmation"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "=Hi {{ $('Prepare Booking Data').item.json.customer_name }}!\n\nSorry, the requested time slot is not available.\n\nService: {{ $('Prepare Booking Data').item.json.service }}\nDate: {{ $('Prepare Booking Data').item.json.date }}\nTime: {{ $('Prepare Booking Data').item.json.time }}\n\nPlease choose another date or time.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1968,
+        0
+      ],
+      "id": "7921f090-58c0-4df6-bdf8-5238510ea7fe",
+      "name": "Slot Not Available"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Parse Appointment Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Appointment Data": {
+      "main": [
+        [
+          {
+            "node": "Check Service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Service": {
+      "main": [
+        [
+          {
+            "node": "Create Session",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Booking Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Session": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Ask for Service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Booking Data": {
+      "main": [
+        [
+          {
+            "node": "Check Required Information",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Required Information": {
+      "main": [
+        [
+          {
+            "node": "Validate Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Request": {
+      "main": [
+        [
+          {
+            "node": "Check Required Information1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Required Information1": {
+      "main": [
+        [
+          {
+            "node": "Get many events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many events": {
+      "main": [
+        [
+          {
+            "node": "Check Calendar Availability",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Calendar Availability": {
+      "main": [
+        [
+          {
+            "node": "Slot Available?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create an event": {
+      "main": [
+        [
+          {
+            "node": "Booking Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slot Available?": {
+      "main": [
+        [
+          {
+            "node": "Create an event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Slot Not Available",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
